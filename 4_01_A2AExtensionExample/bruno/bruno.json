@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "A2A HITL Extension Example",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

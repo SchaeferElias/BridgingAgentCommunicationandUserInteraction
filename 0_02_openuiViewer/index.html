@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OpenUI Viewer</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --border: #d8dce2;
+    --text: #1c1e21;
+    --muted: #6b7280;
+    --primary: #2563eb;
+    --danger: #dc2626;
+    --secondary: #e5e7eb;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+  }
+  header {
+    padding: 12px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+  .layout { display: flex; gap: 16px; padding: 16px; align-items: stretch; min-height: calc(100vh - 62px); }
+  .col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .col h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+  textarea {
+    flex: 1;
+    width: 100%;
+    resize: none;
+    padding: 12px;
+    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+  }
+  .toolbar { display: flex; gap: 8px; margin-top: 10px; }
+  button.tool {
+    padding: 8px 14px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    cursor: pointer;
+  }
+  button.tool.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .surface {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    padding: 16px;
+    overflow: auto;
+  }
+  .error { color: var(--danger); font-family: monospace; font-size: 12.5px; white-space: pre-wrap; }
+  .placeholder-note { color: var(--muted); font-size: 13px; }
+
+  /* Rendered OpenUI components */
+  .ou-stack { display: flex; }
+  .ou-stack.column { flex-direction: column; }
+  .ou-stack.row { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .ou-separator { border: none; background: var(--border); }
+  .ou-separator.horizontal { width: 100%; height: 1px; margin: 4px 0; }
+  .ou-separator.vertical { width: 1px; align-self: stretch; margin: 0 4px; }
+  .ou-text.small { font-size: 12px; color: var(--muted); margin: 0; }
+  .ou-text.default { font-size: 14px; margin: 0; }
+  .ou-text.large { font-size: 18px; margin: 0; }
+  .ou-text.small-heavy { font-size: 12px; font-weight: 600; margin: 0; }
+  .ou-text.large-heavy { font-size: 20px; font-weight: 700; margin: 0; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field > label { font-size: 12.5px; font-weight: 500; color: #374151; }
+  .field input, .field textarea, .field select {
+    padding: 8px 10px;
+    font-size: 13.5px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+  }
+  .field input[type=range] { padding: 0; }
+  .slider-value { margin-left: 8px; font-size: 13px; color: var(--muted); }
+  .choice { display: flex; flex-direction: column; gap: 6px; }
+  .choice .opt { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; }
+  .choice .opt .opt-desc { display: block; font-size: 12px; color: var(--muted); }
+  .ou-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ou-buttons.column { flex-direction: column; align-items: flex-start; }
+  .ou-button {
+    padding: 8px 16px;
+    font-size: 13.5px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    background: var(--secondary);
+  }
+  .ou-button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .ou-button.secondary { background: var(--secondary); }
+  .ou-button.tertiary { background: transparent; border-color: var(--border); }
+  .ou-button.destructive { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .unknown { color: var(--danger); font-family: monospace; font-size: 12.5px; border: 1px dashed var(--danger); padding: 6px 8px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>OpenUI Viewer</h1>
+  <p>Paste an OpenUI Lang document (one <code>id = Expression</code> assignment per line, an adjacency list rooted at <code>root</code>) and render it once. Inputs are two-way bound to their <code>$state</code>; a button whose action contains <code>@ToAssistant</code> logs the interaction and the live <code>$state</code> snapshot to the console.</p>
+</header>
+
+<div class="layout">
+  <div class="col">
+    <h2>OpenUI Lang</h2>
+    <textarea id="input" spellcheck="false" placeholder='$name = "Ada"
+root = Stack([field], "column", 16)
+field = FormControl("Name", Input($name, "Enter name", "text"))'></textarea>
+    <div class="toolbar">
+      <button class="tool primary" id="render">Render</button>
+      <button class="tool" id="clear">Clear</button>
+    </div>
+  </div>
+  <div class="col">
+    <h2>Rendered surface</h2>
+    <div class="surface" id="surface">
+      <span class="placeholder-note">The rendered surface appears here.</span>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// =====================================================================
+// Tokenizer / parser for the line-oriented OpenUI Lang DSL.
+//
+// The DSL is an adjacency list: every non-empty line is an assignment
+// "id = Expression". An Expression is one of:
+//   - a string literal          "text"
+//   - a number literal          42, 3.14
+//   - a boolean literal         True / False (Python style, as emitted)
+//   - an identifier reference   another_id  or  $stateVar
+//   - an action op              @ToAssistant("edit"), @Run(ref), ...
+//   - an array                  [e1, e2, ...]
+//   - an object                 { "key": value, ... }
+//   - a component call          Name(arg1, arg2, ...)
+// Component arguments are positional and follow the vendor Zod key order.
+// Query/Mutation calls are tolerated and reduced to a stub node.
+// =====================================================================
+
+// ---- Tokenizer: splits an expression string into typed tokens. ----
+function tokenize(src) {
+  const tokens = [];
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    const c = src[i];
+    if (c === " " || c === "\t" || c === "\r" || c === "\n") { i++; continue; }
+    if (c === '"' || c === "'") {
+      // Quoted string with backslash escapes.
+      const quote = c;
+      let s = "";
+      i++;
+      while (i < n && src[i] !== quote) {
+        if (src[i] === "\\" && i + 1 < n) {
+          const next = src[i + 1];
+          s += next === "n" ? "\n" : next === "t" ? "\t" : next;
+          i += 2;
+        } else {
+          s += src[i++];
+        }
+      }
+      i++; // closing quote
+      tokens.push({ t: "string", v: s });
+      continue;
+    }
+    if ("([{".includes(c)) { tokens.push({ t: "open", v: c }); i++; continue; }
+    if (")]}".includes(c)) { tokens.push({ t: "close", v: c }); i++; continue; }
+    if (c === ",") { tokens.push({ t: "comma" }); i++; continue; }
+    if (c === ":") { tokens.push({ t: "colon" }); i++; continue; }
+    if (c === "@") {
+      // Action op: @Name follows.
+      let name = "@";
+      i++;
+      while (i < n && /[A-Za-z0-9_]/.test(src[i])) name += src[i++];
+      tokens.push({ t: "op", v: name });
+      continue;
+    }
+    if (c === "$") {
+      // State reference: $name.
+      let name = "$";
+      i++;
+      while (i < n && /[A-Za-z0-9_]/.test(src[i])) name += src[i++];
+      tokens.push({ t: "state", v: name });
+      continue;
+    }
+    if (/[0-9]/.test(c) || (c === "-" && /[0-9]/.test(src[i + 1] || ""))) {
+      let num = c;
+      i++;
+      while (i < n && /[0-9.]/.test(src[i])) num += src[i++];
+      tokens.push({ t: "number", v: Number(num) });
+      continue;
+    }
+    if (/[A-Za-z_]/.test(c)) {
+      let word = "";
+      while (i < n && /[A-Za-z0-9_]/.test(src[i])) word += src[i++];
+      if (word === "True" || word === "true") tokens.push({ t: "bool", v: true });
+      else if (word === "False" || word === "false") tokens.push({ t: "bool", v: false });
+      else if (word === "None" || word === "null") tokens.push({ t: "null" });
+      else tokens.push({ t: "ident", v: word }); // component name or id reference
+      continue;
+    }
+    // Skip any unexpected character rather than aborting the whole render.
+    i++;
+  }
+  return tokens;
+}
+
+// ---- Recursive-descent parser over the token stream. ----
+// Produces a small AST of node objects:
+//   {kind:"lit", value}
+//   {kind:"ref", id}          identifier reference to another assignment
+//   {kind:"state", name}      $stateVar reference
+//   {kind:"array", items:[]}
+//   {kind:"object", pairs:{}}
+//   {kind:"op", name, args:[]}    action op such as @ToAssistant
+//   {kind:"call", name, args:[]}  component call such as Stack(...)
+function parseExpression(tokens) {
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const next = () => tokens[pos++];
+
+  function parseValue() {
+    const tok = peek();
+    if (!tok) return { kind: "lit", value: null };
+    if (tok.t === "string") { next(); return { kind: "lit", value: tok.v }; }
+    if (tok.t === "number") { next(); return { kind: "lit", value: tok.v }; }
+    if (tok.t === "bool") { next(); return { kind: "lit", value: tok.v }; }
+    if (tok.t === "null") { next(); return { kind: "lit", value: null }; }
+    if (tok.t === "state") { next(); return { kind: "state", name: tok.v.slice(1) }; }
+    if (tok.t === "open" && tok.v === "[") return parseArray();
+    if (tok.t === "open" && tok.v === "{") return parseObject();
+    if (tok.t === "op") return parseOp();
+    if (tok.t === "ident") {
+      const name = next().v;
+      // A following "(" makes it a component call; otherwise a plain id reference.
+      if (peek() && peek().t === "open" && peek().v === "(") {
+        return parseArgs("call", name);
+      }
+      return { kind: "ref", id: name };
+    }
+    // Unrecognised token: consume it and yield a null literal.
+    next();
+    return { kind: "lit", value: null };
+  }
+
+  function parseArray() {
+    next(); // [
+    const items = [];
+    while (peek() && !(peek().t === "close" && peek().v === "]")) {
+      items.push(parseValue());
+      if (peek() && peek().t === "comma") next();
+    }
+    if (peek()) next(); // ]
+    return { kind: "array", items };
+  }
+
+  function parseObject() {
+    next(); // {
+    const pairs = {};
+    while (peek() && !(peek().t === "close" && peek().v === "}")) {
+      const keyTok = next();
+      const key = keyTok.t === "string" ? keyTok.v : String(keyTok.v);
+      if (peek() && peek().t === "colon") next();
+      pairs[key] = parseValue();
+      if (peek() && peek().t === "comma") next();
+    }
+    if (peek()) next(); // }
+    return { kind: "object", pairs };
+  }
+
+  function parseOp() {
+    const name = next().v; // @Name
+    return parseArgs("op", name);
+  }
+
+  // Shared "( arg, arg, ... )" reader for both component calls and action ops.
+  function parseArgs(kind, name) {
+    const args = [];
+    if (peek() && peek().t === "open" && peek().v === "(") {
+      next(); // (
+      while (peek() && !(peek().t === "close" && peek().v === ")")) {
+        args.push(parseValue());
+        if (peek() && peek().t === "comma") next();
+      }
+      if (peek()) next(); // )
+    }
+    return { kind, name, args };
+  }
+
+  return parseValue();
+}
+
+// Parse the whole document into { assignments: {id -> AST}, state: {name -> value}, root }.
+function parseDocument(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) throw new Error("Input is empty.");
+  const assignments = {};
+  const state = {};
+  const lines = trimmed.split("\n");
+  for (let ln = 0; ln < lines.length; ln++) {
+    const line = lines[ln].trim();
+    if (!line || line.startsWith("#") || line.startsWith("//")) continue;
+    const eq = line.indexOf("=");
+    if (eq < 0) throw new Error("Line " + (ln + 1) + " is not an assignment: " + line);
+    const lhs = line.slice(0, eq).trim();
+    const rhs = line.slice(eq + 1).trim();
+    const ast = parseExpression(tokenize(rhs));
+    if (lhs.startsWith("$")) {
+      // $state declaration: record its default value from the literal RHS.
+      state[lhs.slice(1)] = astToValue(ast);
+    } else {
+      assignments[lhs] = ast;
+    }
+  }
+  if (!assignments["root"]) throw new Error('No "root" assignment found.');
+  return { assignments, state, root: "root" };
+}
+
+// Reduce a literal/array AST to a plain JS value (used for $state defaults).
+function astToValue(ast) {
+  if (!ast) return null;
+  if (ast.kind === "lit") return ast.value;
+  if (ast.kind === "array") return ast.items.map(astToValue);
+  if (ast.kind === "object") {
+    const o = {};
+    for (const k of Object.keys(ast.pairs)) o[k] = astToValue(ast.pairs[k]);
+    return o;
+  }
+  return null;
+}
+
+// =====================================================================
+// Rendering: walk the AST rooted at "root", resolving id references and
+// binding inputs to the shared state object.
+// =====================================================================
+
+function h(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function unknown(msg) {
+  const d = h("div", "unknown");
+  d.textContent = msg;
+  return d;
+}
+
+// Resolve a node to a renderable AST: id references are looked up in the
+// assignment table; everything else is returned as-is.
+function resolve(node, ctx, seen) {
+  if (node && node.kind === "ref") {
+    if (seen.has(node.id)) return unknown("Cycle detected at id: " + node.id);
+    const target = ctx.assignments[node.id];
+    if (!target) return unknown("Missing id: " + node.id);
+    return target;
+  }
+  return node;
+}
+
+// Read the current value bound to an argument node: $state -> live value,
+// literal -> its value, otherwise null.
+function argValue(node, ctx) {
+  if (!node) return null;
+  if (node.kind === "state") return ctx.state[node.name];
+  if (node.kind === "lit") return node.value;
+  return null;
+}
+
+// The state variable name an argument binds to, or null if it is a literal.
+function stateName(node) {
+  return node && node.kind === "state" ? node.name : null;
+}
+
+function asText(v) {
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  return JSON.stringify(v);
+}
+
+// Render an arbitrary AST node into a DOM element.
+function renderNode(node, ctx, seen) {
+  const resolved = resolve(node, ctx, seen);
+  if (!resolved) return document.createTextNode("");
+  if (resolved.kind === "lit") return h("span", "ou-text default", asText(resolved.value));
+  if (resolved.kind === "state") return h("span", "ou-text default", asText(ctx.state[resolved.name]));
+  if (resolved.kind === "unknown") return resolved; // already a DOM node from resolve()
+  if (resolved.nodeType) return resolved; // DOM node
+  if (resolved.kind === "call") {
+    const fn = COMPONENTS[resolved.name];
+    // Track ref cycles by the original ref id, if this came from one.
+    const refId = node && node.kind === "ref" ? node.id : null;
+    if (refId) seen.add(refId);
+    const el = fn
+      ? fn(resolved.args, ctx, seen)
+      : unknown("Unsupported component: " + resolved.name);
+    if (refId) seen.delete(refId);
+    return el;
+  }
+  return unknown("Cannot render: " + JSON.stringify(resolved.kind));
+}
+
+// Render a list argument (an {kind:"array"}) into an array of child nodes.
+function renderList(arrayNode, ctx, seen) {
+  if (!arrayNode || arrayNode.kind !== "array") return [];
+  return arrayNode.items.map(item => renderNode(item, ctx, seen));
+}
+
+// Extract the plain items of an array argument without rendering (for items[]).
+function arrayItems(node) {
+  return node && node.kind === "array" ? node.items : [];
+}
+
+// ---- Component catalogue. Args are positional per the Zod key order. ----
+const COMPONENTS = {
+  // Stack([children], direction?, gap?, align?, justify?, wrap?)
+  Stack(args, ctx, seen) {
+    const dir = args[1] && args[1].kind === "lit" && args[1].value === "row" ? "row" : "column";
+    const gap = args[2] && args[2].kind === "lit" ? Number(args[2].value) || 0 : 12;
+    const box = h("div", "ou-stack " + dir);
+    box.style.gap = gap + "px";
+    renderList(args[0], ctx, seen).forEach(c => box.appendChild(c));
+    return box;
+  },
+  // TextContent(text, size?)
+  TextContent(args, ctx) {
+    const size = args[1] && args[1].kind === "lit" ? args[1].value : "default";
+    const p = h("p", "ou-text " + size);
+    p.textContent = asText(argValue(args[0], ctx));
+    return p;
+  },
+  // Separator(orientation?, decorative?)
+  Separator(args) {
+    const orientation = args[0] && args[0].kind === "lit" && args[0].value === "vertical"
+      ? "vertical" : "horizontal";
+    return h("div", "ou-separator " + orientation);
+  },
+  // Label(text)
+  Label(args, ctx) {
+    return h("label", null, asText(argValue(args[0], ctx)));
+  },
+  // Form(name, buttons, fields[])
+  Form(args, ctx, seen) {
+    const box = h("div", "ou-stack column");
+    box.style.gap = "12px";
+    renderList(args[2], ctx, seen).forEach(c => box.appendChild(c));
+    const buttons = renderNode(args[1], ctx, seen);
+    if (buttons) box.appendChild(buttons);
+    return box;
+  },
+  // FormControl(label, control)
+  FormControl(args, ctx, seen) {
+    const wrap = h("div", "field");
+    const labelText = asText(argValue(args[0], ctx));
+    if (labelText) wrap.appendChild(h("label", null, labelText));
+    wrap.appendChild(renderNode(args[1], ctx, seen));
+    return wrap;
+  },
+  // Input(name, placeholder?, type?, rules?)
+  Input(args, ctx) {
+    const input = document.createElement("input");
+    const type = args[2] && args[2].kind === "lit" ? args[2].value : "text";
+    input.type = type === "number" ? "number"
+      : type === "email" ? "email"
+      : type === "password" ? "password"
+      : type === "url" ? "url" : "text";
+    const ph = argValue(args[1], ctx);
+    if (ph) input.placeholder = asText(ph);
+    const val = argValue(args[0], ctx);
+    if (val != null) input.value = asText(val);
+    bindInput(input, args[0], ctx, () =>
+      type === "number" && input.value !== "" ? Number(input.value) : input.value);
+    const wrap = h("div", "field");
+    wrap.appendChild(input);
+    return wrap;
+  },
+  // TextArea(name, placeholder?, rows?, rules?)
+  TextArea(args, ctx) {
+    const ta = document.createElement("textarea");
+    ta.rows = args[2] && args[2].kind === "lit" ? Number(args[2].value) || 3 : 3;
+    const ph = argValue(args[1], ctx);
+    if (ph) ta.placeholder = asText(ph);
+    const val = argValue(args[0], ctx);
+    if (val != null) ta.value = asText(val);
+    bindInput(ta, args[0], ctx, () => ta.value);
+    const wrap = h("div", "field");
+    wrap.appendChild(ta);
+    return wrap;
+  },
+  // Select(name, items[], placeholder?, rules?) with SelectItem(value, label)
+  Select(args, ctx) {
+    const sel = document.createElement("select");
+    const ph = argValue(args[2], ctx);
+    if (ph) {
+      const o = document.createElement("option");
+      o.value = ""; o.textContent = asText(ph); o.disabled = true;
+      sel.appendChild(o);
+    }
+    const current = asText(argValue(args[0], ctx));
+    arrayItems(args[1]).forEach(item => {
+      if (item.kind !== "call") return;
+      const value = asText(argValue(item.args[0], ctx));
+      const label = asText(argValue(item.args[1] || item.args[0], ctx));
+      const o = document.createElement("option");
+      o.value = value; o.textContent = label;
+      if (value === current) o.selected = true;
+      sel.appendChild(o);
+    });
+    bindInput(sel, args[0], ctx, () => sel.value, "change");
+    const wrap = h("div", "field");
+    wrap.appendChild(sel);
+    return wrap;
+  },
+  // RadioGroup(name, items[], rules?) with RadioItem(label, description, value)
+  RadioGroup(args, ctx) {
+    const wrap = h("div", "choice");
+    const name = stateName(args[0]);
+    const current = asText(argValue(args[0], ctx));
+    const group = "radio_" + (name || Math.round(performance.now()));
+    arrayItems(args[1]).forEach(item => {
+      if (item.kind !== "call") return;
+      const label = asText(argValue(item.args[0], ctx));
+      const desc = asText(argValue(item.args[1], ctx));
+      const value = asText(argValue(item.args[2], ctx));
+      const opt = h("label", "opt");
+      const inp = document.createElement("input");
+      inp.type = "radio"; inp.name = group; inp.value = value;
+      inp.checked = value === current;
+      inp.addEventListener("change", () => { if (name && inp.checked) ctx.state[name] = value; });
+      opt.appendChild(inp);
+      const text = h("span", null, label);
+      if (desc) text.appendChild(h("small", "opt-desc", desc));
+      opt.appendChild(text);
+      wrap.appendChild(opt);
+    });
+    return wrap;
+  },
+  // CheckBoxGroup(name, items[], rules?) with CheckBoxItem(label, description, name, defaultChecked?)
+  CheckBoxGroup(args, ctx) {
+    const wrap = h("div", "choice");
+    const name = stateName(args[0]);
+    const selected = new Set(Array.isArray(ctx.state[name]) ? ctx.state[name] : []);
+    const items = arrayItems(args[1]);
+    const writeBack = () => {
+      if (!name) return;
+      const chosen = [];
+      wrap.querySelectorAll("input").forEach((el, i) => {
+        if (el.checked) chosen.push(el.value);
+      });
+      ctx.state[name] = chosen;
+    };
+    items.forEach(item => {
+      if (item.kind !== "call") return;
+      const label = asText(argValue(item.args[0], ctx));
+      const desc = asText(argValue(item.args[1], ctx));
+      const itemName = asText(argValue(item.args[2], ctx));
+      const defaultChecked = item.args[3] && item.args[3].kind === "lit" ? Boolean(item.args[3].value) : false;
+      const opt = h("label", "opt");
+      const inp = document.createElement("input");
+      inp.type = "checkbox"; inp.value = itemName;
+      inp.checked = selected.has(itemName) || defaultChecked;
+      inp.addEventListener("change", writeBack);
+      opt.appendChild(inp);
+      const text = h("span", null, label);
+      if (desc) text.appendChild(h("small", "opt-desc", desc));
+      opt.appendChild(text);
+      wrap.appendChild(opt);
+    });
+    writeBack(); // seed state from the initial checked set
+    return wrap;
+  },
+  // SwitchGroup(name, items[], variant?) with SwitchItem(label?, description?, name, defaultChecked?)
+  SwitchGroup(args, ctx) {
+    const wrap = h("div", "choice");
+    const name = stateName(args[0]);
+    // A single-switch group binds the whole $state boolean; the SwitchItem carries the label.
+    const current = Boolean(argValue(args[0], ctx));
+    arrayItems(args[1]).forEach(item => {
+      if (item.kind !== "call") return;
+      const label = asText(argValue(item.args[0], ctx));
+      const opt = h("label", "opt");
+      const inp = document.createElement("input");
+      inp.type = "checkbox";
+      inp.checked = current;
+      inp.addEventListener("change", () => { if (name) ctx.state[name] = inp.checked; });
+      opt.appendChild(inp);
+      opt.appendChild(h("span", null, label || name || ""));
+      wrap.appendChild(opt);
+    });
+    return wrap;
+  },
+  // Slider(name, variant, min, max, step?, defaultValue?, label?, rules?)
+  Slider(args, ctx) {
+    const wrap = h("div", "field");
+    const input = document.createElement("input");
+    input.type = "range";
+    if (args[2] && args[2].kind === "lit") input.min = args[2].value;
+    if (args[3] && args[3].kind === "lit") input.max = args[3].value;
+    if (args[4] && args[4].kind === "lit") input.step = args[4].value;
+    const val = argValue(args[0], ctx);
+    if (val != null) input.value = asText(val);
+    const out = h("span", "slider-value", input.value);
+    const name = stateName(args[0]);
+    input.addEventListener("input", () => {
+      out.textContent = input.value;
+      if (name) ctx.state[name] = Number(input.value);
+    });
+    const row = h("div", "ou-stack row");
+    row.style.gap = "8px";
+    row.appendChild(input);
+    row.appendChild(out);
+    wrap.appendChild(row);
+    return wrap;
+  },
+  // DatePicker(name, mode?, rules?)
+  DatePicker(args, ctx) {
+    const wrap = h("div", "field");
+    const mode = args[1] && args[1].kind === "lit" ? args[1].value : "single";
+    const input = document.createElement("input");
+    input.type = "date";
+    const val = argValue(args[0], ctx);
+    if (val != null) input.value = asText(val).slice(0, 10);
+    bindInput(input, args[0], ctx, () => input.value);
+    wrap.appendChild(input);
+    if (mode === "range") {
+      // A range picker binds a second date; kept simple as a paired input.
+      const to = document.createElement("input");
+      to.type = "date";
+      wrap.appendChild(h("span", "slider-value", "to"));
+      wrap.appendChild(to);
+    }
+    return wrap;
+  },
+  // Button(label, action?, variant?, type?, size?)
+  Button(args, ctx) {
+    const variant = args[2] && args[2].kind === "lit" ? args[2].value : "secondary";
+    const btnType = args[3] && args[3].kind === "lit" ? args[3].value : "normal";
+    const cls = "ou-button " + variant + (btnType === "destructive" ? " destructive" : "");
+    const b = h("button", cls);
+    b.type = "button";
+    b.textContent = asText(argValue(args[0], ctx)) || "Button";
+    // If the action contains @ToAssistant, log the interaction and the live $state.
+    const action = args[1];
+    const interaction = extractToAssistant(action, ctx);
+    if (interaction != null) {
+      b.addEventListener("click", () => {
+        const snapshot = JSON.parse(JSON.stringify(ctx.state));
+        console.log("[OpenUI @ToAssistant]", interaction, snapshot);
+      });
+    }
+    return b;
+  },
+  // Buttons([buttons], direction?)
+  Buttons(args, ctx, seen) {
+    const dir = args[1] && args[1].kind === "lit" && args[1].value === "column" ? "column" : "row";
+    const box = h("div", "ou-buttons " + dir);
+    renderList(args[0], ctx, seen).forEach(c => box.appendChild(c));
+    return box;
+  },
+  // SelectItem / RadioItem / CheckBoxItem / SwitchItem are consumed by their
+  // parent groups; they are not rendered on their own.
+};
+
+// Find an @ToAssistant("msg") op inside an Action([...]) / bare op / array and
+// return its message argument, or null if none is present.
+function extractToAssistant(node, ctx) {
+  if (!node) return null;
+  // Action([...]) is a call whose first arg is an array of ops.
+  if (node.kind === "call" && node.args && node.args.length) {
+    for (const arg of node.args) {
+      const found = extractToAssistant(arg, ctx);
+      if (found != null) return found;
+    }
+    return null;
+  }
+  if (node.kind === "array") {
+    for (const item of node.items) {
+      const found = extractToAssistant(item, ctx);
+      if (found != null) return found;
+    }
+    return null;
+  }
+  if (node.kind === "op" && node.name === "@ToAssistant") {
+    const msg = node.args && node.args[0] ? argValue(node.args[0], ctx) : "";
+    return asText(msg);
+  }
+  return null;
+}
+
+// Bind an input element to its $state variable: seed already handled by the
+// caller, this wires the write-back so edits update the shared state object.
+function bindInput(el, argNode, ctx, read, evt) {
+  const name = stateName(argNode);
+  if (!name) return;
+  el.addEventListener(evt || "input", () => { ctx.state[name] = read(); });
+}
+
+// =====================================================================
+// Wiring.
+// =====================================================================
+const inputEl = document.getElementById("input");
+const surfaceEl = document.getElementById("surface");
+
+function render() {
+  surfaceEl.innerHTML = "";
+  let ctx;
+  try {
+    const doc = parseDocument(inputEl.value);
+    ctx = { assignments: doc.assignments, state: doc.state };
+  } catch (e) {
+    surfaceEl.appendChild(h("div", "error", "Parse error: " + e.message));
+    return;
+  }
+  try {
+    surfaceEl.appendChild(renderNode({ kind: "ref", id: "root" }, ctx, new Set()));
+  } catch (e) {
+    surfaceEl.appendChild(h("div", "error", "Render error: " + e.message));
+  }
+}
+
+document.getElementById("render").addEventListener("click", render);
+document.getElementById("clear").addEventListener("click", () => {
+  inputEl.value = "";
+  surfaceEl.innerHTML = '<span class="placeholder-note">The rendered surface appears here.</span>';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HITL Response",
+  "$ref": "#/$defs/ResponseObject",
+  "$defs": {
+    "Interaction": {
+      "type": "string",
+      "enum": ["approve", "edit", "reject", "dismiss"]
+    },
+    "OpaqueObject": { "type": "object" },
+    "ResponseArg": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "value": {
+          "type": ["string", "number", "boolean", "array"],
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["name", "value"],
+      "additionalProperties": false,
+      "$comment": "value is loosely typed: a self-contained schema cannot re-validate it against the type the request declared for the argument of this name. That re-validation is a runtime obligation of the participating systems."
+    },
+    "ResponseObject": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "interaction": { "$ref": "#/$defs/Interaction" },
+        "args": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ResponseArg" }
+        },
+        "message": { "type": "string" },
+        "correlationData": { "$ref": "#/$defs/OpaqueObject" },
+        "metadata": { "$ref": "#/$defs/OpaqueObject" }
+      },
+      "required": ["id", "interaction"],
+      "additionalProperties": false
+    }
+  }
+}

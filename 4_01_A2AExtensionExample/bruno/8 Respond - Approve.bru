@@ -1,0 +1,50 @@
+meta {
+  name: 8 Respond - Approve
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  A2A-Version: 1.0
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": "2",
+    "method": "SendMessage",
+    "params": {
+      "message": {
+        "messageId": "msg-hitl-response",
+        "role": "ROLE_USER",
+        "taskId": "{{hitlTaskId}}",
+        "contextId": "{{hitlContextId}}",
+        "parts": [
+          {
+            "data": {
+              "id": "{{hitlRequestId}}",
+              "interaction": "approve",
+              "correlationData": {
+                "a2a.taskId": "{{hitlTaskId}}",
+                "a2a.contextId": "{{hitlContextId}}"
+              }
+            },
+            "mediaType": "application/a2a-hitl+json"
+          }
+        ]
+      }
+    }
+  }
+}
+
+docs {
+  Sends a HITL response back for the pending approval request, referencing the
+  same task.
+}

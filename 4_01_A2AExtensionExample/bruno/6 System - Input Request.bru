@@ -1,0 +1,38 @@
+meta {
+  name: 6 System - Input Request
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  A2A-Version: 1.0
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "SendMessage",
+    "params": {
+      "message": {
+        "messageId": "msg-system-input",
+        "role": "ROLE_USER",
+        "parts": [ { "text": "input needed" } ],
+        "metadata": {
+          "https://example.org/a2a/extensions/hitl/v1": { "callerType": "system" }
+        }
+      }
+    }
+  }
+}
+
+docs {
+  System caller, input-request case.
+}

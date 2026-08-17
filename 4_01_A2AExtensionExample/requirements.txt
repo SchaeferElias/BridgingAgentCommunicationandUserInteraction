@@ -1,0 +1,6 @@
+a2a-sdk==1.1.2
+jsonschema==4.26.0
+protobuf==6.33.6
+sse-starlette==3.4.8
+starlette==1.6.0
+uvicorn==0.52.1

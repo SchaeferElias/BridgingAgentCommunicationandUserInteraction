@@ -1,0 +1,50 @@
+meta {
+  name: 7 System - Approval Request
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  A2A-Version: 1.0
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "SendMessage",
+    "params": {
+      "message": {
+        "messageId": "msg-system-approve",
+        "role": "ROLE_USER",
+        "parts": [ { "text": "approve the payment run" } ],
+        "metadata": {
+          "https://example.org/a2a/extensions/hitl/v1": { "callerType": "system" }
+        }
+      }
+    }
+  }
+}
+
+script:post-response {
+  // capture the pending task so "8 Respond - Approve" can answer it
+  const task = res.body?.result?.task;
+  if (task) {
+    const parts = task.status?.message?.parts || [];
+    const req = parts.find(p => p.data)?.data;
+    bru.setVar("hitlTaskId", task.id);
+    bru.setVar("hitlContextId", task.contextId);
+    bru.setVar("hitlRequestId", req?.id);
+  }
+}
+
+docs {
+  System caller, approval case.
+}

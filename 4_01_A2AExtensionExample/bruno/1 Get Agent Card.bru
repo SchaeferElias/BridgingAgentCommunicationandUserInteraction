@@ -1,0 +1,15 @@
+meta {
+  name: 1 Get Agent Card
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/.well-known/agent-card.json
+  body: none
+  auth: none
+}
+
+docs {
+  Fetches the A2A Agent Card
+}

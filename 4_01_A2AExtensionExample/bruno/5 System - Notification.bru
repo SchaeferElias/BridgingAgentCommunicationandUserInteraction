@@ -1,0 +1,38 @@
+meta {
+  name: 5 System - Notification
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  A2A-Version: 1.0
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "SendMessage",
+    "params": {
+      "message": {
+        "messageId": "msg-system-notify",
+        "role": "ROLE_USER",
+        "parts": [ { "text": "notify me" } ],
+        "metadata": {
+          "https://example.org/a2a/extensions/hitl/v1": { "callerType": "system" }
+        }
+      }
+    }
+  }
+}
+
+docs {
+  System caller, notification case.
+}

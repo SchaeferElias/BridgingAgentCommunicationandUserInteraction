@@ -1,0 +1,11 @@
+{
+  "id": "req-001",
+  "interaction": "edit",
+  "args": [
+    { "name": "replicas", "value": 5 },
+    { "name": "environment", "value": "prod" },
+    { "name": "featureFlags", "value": ["beta-ui", "new-router"] }
+  ],
+  "correlationData": { "taskId": "a2a-task-8842", "interruptId": "int-55" },
+  "metadata": { "submittedBy": "user-42" }
+}

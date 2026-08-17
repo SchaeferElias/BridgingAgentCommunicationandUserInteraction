@@ -1,0 +1,48 @@
+{
+  "id": "req-001",
+  "name": "Confirm deployment parameters",
+  "description": "Review and adjust the parameters before the tool call is executed.",
+  "context": "Triggered by the @before_tool_call hook while preparing to invoke the deploy_service tool.",
+  "interactions": ["approve", "edit", "reject", "dismiss"],
+  "arguments": [
+    {
+      "name": "serviceName",
+      "editable": true,
+      "type": "string",
+      "value": "deployment",
+      "placeholder": "Enter service name"
+    },
+    {
+      "name": "replicas",
+      "editable": true,
+      "type": "number",
+      "value": 3,
+      "minimum": 1,
+      "maximum": 10
+    },
+    {
+      "name": "dryRun",
+      "editable": true,
+      "type": "boolean",
+      "value": false,
+      "default": true
+    },
+    {
+      "name": "environment",
+      "editable": true,
+      "type": "string",
+      "enum": ["dev", "staging", "prod"],
+      "value": "staging"
+    },
+    {
+      "name": "featureFlags",
+      "editable": true,
+      "type": "array",
+      "items": { "type": "string", "enum": ["beta-ui", "new-router"] },
+      "value": ["beta-ui"]
+    }
+  ],
+  "correlationData": { "taskId": "a2a-task-8842", "interruptId": "int-55" },
+  "metadata": { "framework": "crewai" },
+  "timeout": "2026-08-08T14:30:00Z"
+}

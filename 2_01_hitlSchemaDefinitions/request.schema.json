@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HITL Request",
+  "$ref": "#/$defs/RequestObject",
+  "$defs": {
+    "Interaction": {
+      "type": "string",
+      "enum": ["approve", "edit", "reject", "dismiss"]
+    },
+    "OpaqueObject": { "type": "object" },
+    "ArgStringPlain": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "editable": { "type": "boolean" },
+        "type": { "const": "string" },
+        "value": { "type": "string" },
+        "default": { "type": "string" },
+        "placeholder": { "type": "string" },
+        "format": { "type": "string", "enum": ["email", "uri", "date", "date-time"] }
+      },
+      "required": ["name", "type"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "required": ["format"], "properties": { "format": { "const": "email" } } },
+          "then": { "properties": { "value": { "format": "email" }, "default": { "format": "email" } } }
+        },
+        {
+          "if": { "required": ["format"], "properties": { "format": { "const": "uri" } } },
+          "then": { "properties": { "value": { "format": "uri" }, "default": { "format": "uri" } } }
+        },
+        {
+          "if": { "required": ["format"], "properties": { "format": { "const": "date" } } },
+          "then": { "properties": { "value": { "format": "date" }, "default": { "format": "date" } } }
+        },
+        {
+          "if": { "required": ["format"], "properties": { "format": { "const": "date-time" } } },
+          "then": { "properties": { "value": { "format": "date-time" }, "default": { "format": "date-time" } } }
+        }
+      ]
+    },
+    "ArgStringEnum": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "editable": { "type": "boolean" },
+        "type": { "const": "string" },
+        "enum": { "type": "array", "items": { "type": "string" } },
+        "value": { "type": "string" },
+        "default": { "type": "string" }
+      },
+      "required": ["name", "type", "enum"],
+      "additionalProperties": false
+    },
+    "ArgNumber": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "editable": { "type": "boolean" },
+        "type": { "const": "number" },
+        "value": { "type": "number" },
+        "default": { "type": "number" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "placeholder": { "type": "number" }
+      },
+      "required": ["name", "type"],
+      "additionalProperties": false
+    },
+    "ArgBoolean": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "editable": { "type": "boolean" },
+        "type": { "const": "boolean" },
+        "value": { "type": "boolean" },
+        "default": { "type": "boolean" }
+      },
+      "required": ["name", "type"],
+      "additionalProperties": false
+    },
+    "ArgArrayEnum": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "editable": { "type": "boolean" },
+        "type": { "const": "array" },
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": { "const": "string" },
+            "enum": { "type": "array", "items": { "type": "string" } }
+          },
+          "required": ["type", "enum"],
+          "additionalProperties": false
+        },
+        "value": { "type": "array", "items": { "type": "string" } },
+        "default": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["name", "type", "items"],
+      "additionalProperties": false
+    },
+    "HITLArgument": {
+      "oneOf": [
+        { "$ref": "#/$defs/ArgStringPlain" },
+        { "$ref": "#/$defs/ArgStringEnum" },
+        { "$ref": "#/$defs/ArgNumber" },
+        { "$ref": "#/$defs/ArgBoolean" },
+        { "$ref": "#/$defs/ArgArrayEnum" }
+      ]
+    },
+    "RequestObject": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "context": { "type": "string" },
+        "interactions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Interaction" },
+          "uniqueItems": true
+        },
+        "arguments": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/HITLArgument" }
+        },
+        "allowResponseMessage": { "type": "boolean" },
+        "correlationData": { "$ref": "#/$defs/OpaqueObject" },
+        "metadata": { "$ref": "#/$defs/OpaqueObject" },
+        "timeout": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": ["id", "name", "interactions"],
+      "additionalProperties": false
+    }
+  }
+}

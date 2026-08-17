@@ -1,0 +1,49 @@
+meta {
+  name: 4 User - Approval Request
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  A2A-Version: 1.0
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "SendMessage",
+    "params": {
+      "message": {
+        "messageId": "msg-user-approve",
+        "role": "ROLE_USER",
+        "parts": [ { "text": "approve the payment run" } ],
+        "metadata": {
+          "https://example.org/a2a/extensions/hitl/v1": { "callerType": "human" }
+        }
+      }
+    }
+  }
+}
+
+script:post-response {
+  // capture the pending task so "8 Respond - Approve" can answer it
+  const task = res.body?.result?.task;
+  if (task) {
+    const req = task.status?.message?.parts?.[0]?.data;
+    bru.setVar("hitlTaskId", task.id);
+    bru.setVar("hitlContextId", task.contextId);
+    bru.setVar("hitlRequestId", req?.id);
+  }
+}
+
+docs {
+  User caller, approval case.
+}

@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>A2UI Viewer</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --border: #d8dce2;
+    --text: #1c1e21;
+    --muted: #6b7280;
+    --primary: #2563eb;
+    --danger: #dc2626;
+    --secondary: #e5e7eb;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+  }
+  header {
+    padding: 12px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+  .layout { display: flex; gap: 16px; padding: 16px; align-items: stretch; min-height: calc(100vh - 62px); }
+  .col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .col h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+  textarea {
+    flex: 1;
+    width: 100%;
+    resize: none;
+    padding: 12px;
+    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+  }
+  .toolbar { display: flex; gap: 8px; margin-top: 10px; }
+  button.tool {
+    padding: 8px 14px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    cursor: pointer;
+  }
+  button.tool.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .surface {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    padding: 16px;
+    overflow: auto;
+  }
+  .error { color: var(--danger); font-family: monospace; font-size: 12.5px; white-space: pre-wrap; }
+  .placeholder-note { color: var(--muted); font-size: 13px; }
+
+  /* Rendered A2UI components */
+  .a2ui-column { display: flex; flex-direction: column; gap: 12px; }
+  .a2ui-row { display: flex; flex-direction: row; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .a2ui-list { display: flex; gap: 8px; }
+  .a2ui-list.vertical { flex-direction: column; }
+  .a2ui-list.horizontal { flex-direction: row; flex-wrap: wrap; }
+  .a2ui-text.h1 { font-size: 28px; font-weight: 700; margin: 0; }
+  .a2ui-text.h2 { font-size: 22px; font-weight: 700; margin: 0; }
+  .a2ui-text.h3 { font-size: 18px; font-weight: 600; margin: 0; }
+  .a2ui-text.h4 { font-size: 15px; font-weight: 600; margin: 0; }
+  .a2ui-text.h5 { font-size: 13px; font-weight: 600; margin: 0; }
+  .a2ui-text.body { font-size: 14px; margin: 0; }
+  .a2ui-text.caption { font-size: 12px; color: var(--muted); margin: 0; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field > label { font-size: 12.5px; font-weight: 500; color: #374151; }
+  .field input, .field textarea, .field select {
+    padding: 8px 10px;
+    font-size: 13.5px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+  }
+  .checkbox { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
+  .a2ui-icon { display: inline-block; width: 1.2em; text-align: center; font-size: 15px; }
+  .field input[type=range] { padding: 0; }
+  .slider-value { margin-left: 8px; font-size: 13px; color: var(--muted); }
+  .choice { display: flex; flex-direction: column; gap: 6px; }
+  .choice .opt { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
+  .a2ui-button {
+    padding: 8px 16px;
+    font-size: 13.5px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    background: var(--secondary);
+  }
+  .a2ui-button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .a2ui-button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .a2ui-button.secondary { background: var(--secondary); }
+  .unknown { color: var(--danger); font-family: monospace; font-size: 12.5px; border: 1px dashed var(--danger); padding: 6px 8px; border-radius: 6px; }
+  .a2ui-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; background: var(--panel); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .a2ui-divider.horizontal { border-top: 1px solid var(--border); width: 100%; margin: 4px 0; }
+  .a2ui-divider.vertical { border-left: 1px solid var(--border); align-self: stretch; margin: 0 4px; }
+  .a2ui-image { max-width: 100%; border-radius: 6px; }
+  .a2ui-image.icon { width: 24px; height: 24px; }
+  .a2ui-image.avatar { width: 48px; height: 48px; border-radius: 50%; }
+  .a2ui-video, .a2ui-audio { max-width: 100%; }
+  .a2ui-tabs { display: flex; flex-direction: column; gap: 8px; }
+  .a2ui-tab-bar { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+  .a2ui-tab { padding: 6px 12px; font-size: 13px; border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; }
+  .a2ui-tab.active { border-bottom-color: var(--primary); color: var(--primary); font-weight: 600; }
+  .a2ui-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
+  .a2ui-modal-dialog { background: var(--panel); border-radius: var(--radius); padding: 20px; max-width: 90%; max-height: 90%; overflow: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>A2UI Viewer</h1>
+  <p>Paste an A2UI v0.9 message (a single <code>updateComponents</code> object, or a stream of <code>createSurface</code> / <code>updateComponents</code> / <code>updateDataModel</code> messages as a JSON array or newline-delimited JSON) and render it once.</p>
+</header>
+
+<div class="layout">
+  <div class="col">
+    <h2>A2UI JSON</h2>
+    <textarea id="input" spellcheck="false" placeholder='{ "version": "v0.9", "updateComponents": { "surfaceId": "main", "components": [ ... ] } }'></textarea>
+    <div class="toolbar">
+      <button class="tool primary" id="render">Render</button>
+      <button class="tool" id="clear">Clear</button>
+    </div>
+  </div>
+  <div class="col">
+    <h2>Rendered surface</h2>
+    <div class="surface" id="surface">
+      <span class="placeholder-note">The rendered surface appears here.</span>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// ---- JSON Pointer resolution against the data model (for {"path": "/a/b"}) ----
+function resolvePointer(dataModel, pointer) {
+  if (typeof pointer !== "string" || !pointer.startsWith("/")) return undefined;
+  let node = dataModel;
+  for (const rawSeg of pointer.split("/").slice(1)) {
+    const seg = rawSeg.replace(/~1/g, "/").replace(/~0/g, "~");
+    if (node == null || typeof node !== "object") return undefined;
+    node = node[seg];
+  }
+  return node;
+}
+
+// A bound value is either a literal or a {"path": "/..."} data binding.
+function resolveValue(v, dataModel) {
+  if (v && typeof v === "object" && typeof v.path === "string") {
+    return resolvePointer(dataModel, v.path);
+  }
+  // v0.8 literalString form, tolerated for convenience.
+  if (v && typeof v === "object" && typeof v.literalString === "string") {
+    return v.literalString;
+  }
+  return v;
+}
+
+// The JSON Pointer a bound value writes back to, or null for a literal.
+function bindPath(v) {
+  return v && typeof v === "object" && typeof v.path === "string" ? v.path : null;
+}
+
+// Resolve an event context, replacing every {path} binding (recursively) with
+// its current value from the data model, so a fired button reports live values.
+function resolveContext(node, dataModel) {
+  if (bindPath(node)) return resolvePointer(dataModel, node.path);
+  if (Array.isArray(node)) return node.map(n => resolveContext(n, dataModel));
+  if (node && typeof node === "object") {
+    const out = {};
+    for (const key of Object.keys(node)) out[key] = resolveContext(node[key], dataModel);
+    return out;
+  }
+  return node;
+}
+
+
+function asText(v) {
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  return JSON.stringify(v);
+}
+
+// ---- Parse the pasted input into an ordered list of A2UI messages ----
+function parseMessages(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) throw new Error("Input is empty.");
+  // Try a single JSON value first (object or array of messages).
+  try {
+    const parsed = JSON.parse(trimmed);
+    return Array.isArray(parsed) ? parsed : [parsed];
+  } catch (_) {
+    // Fall back to newline-delimited JSON (one message per non-empty line).
+    const msgs = [];
+    trimmed.split("\n").forEach((line, i) => {
+      const l = line.trim();
+      if (!l) return;
+      try { msgs.push(JSON.parse(l)); }
+      catch (e) { throw new Error("Line " + (i + 1) + " is not valid JSON: " + e.message); }
+    });
+    if (!msgs.length) throw new Error("No JSON messages found.");
+    return msgs;
+  }
+}
+
+// Collapse the message stream into { components: {id -> node}, dataModel, root }.
+function foldMessages(messages) {
+  const components = {};
+  let dataModel = {};
+  let root = null;
+
+  for (const msg of messages) {
+    const uc = msg.updateComponents || msg.surfaceUpdate;
+    if (uc && Array.isArray(uc.components)) {
+      for (const c of uc.components) {
+        if (c && typeof c.id === "string") components[c.id] = c;
+      }
+    }
+    const dm = msg.updateDataModel || msg.dataModelUpdate;
+    if (dm) {
+      // updateDataModel: {path, value} applied at the pointer, or a bare contents object.
+      if (typeof dm.path === "string" && dm.path !== "/" && "value" in dm) {
+        setPointer(dataModel, dm.path, dm.value);
+      } else if ("value" in dm) {
+        dataModel = dm.value ?? dataModel;
+      } else if (dm.contents && typeof dm.contents === "object") {
+        dataModel = dm.contents;
+      }
+    }
+    const cs = msg.createSurface || msg.beginRendering;
+    if (cs && typeof cs.root === "string") root = cs.root; // beginRendering carries root
+  }
+
+  // Determine the root component: explicit root, else an id literally named "root", else the first.
+  const ids = Object.keys(components);
+  if (!root || !components[root]) {
+    root = components["root"] ? "root" : (ids.length ? ids[0] : null);
+  }
+  return { components, dataModel, root };
+}
+
+function setPointer(obj, pointer, value) {
+  const segs = pointer.split("/").slice(1).map(s => s.replace(/~1/g, "/").replace(/~0/g, "~"));
+  let node = obj;
+  for (let i = 0; i < segs.length - 1; i++) {
+    if (node[segs[i]] == null || typeof node[segs[i]] !== "object") node[segs[i]] = {};
+    node = node[segs[i]];
+  }
+  if (segs.length) node[segs[segs.length - 1]] = value;
+}
+
+// ---- Render one component node into a DOM element ----
+function renderComponent(id, ctx, seen) {
+  const node = ctx.components[id];
+  if (!node) return unknown("Missing component id: " + id);
+  if (seen.has(id)) return unknown("Cycle detected at id: " + id);
+  seen.add(id);
+
+  const type = node.component;
+  const el = COMPONENTS[type]
+    ? COMPONENTS[type](node, ctx, seen)
+    : unknown("Unsupported component: " + JSON.stringify(type));
+
+  seen.delete(id);
+  return el;
+}
+
+function renderChildren(node, ctx, seen) {
+  const ids = Array.isArray(node.children) ? node.children
+    : (node.children && Array.isArray(node.children.explicitList) ? node.children.explicitList : []);
+  return ids.map(cid => renderComponent(cid, ctx, seen));
+}
+
+function unknown(msg) {
+  const d = document.createElement("div");
+  d.className = "unknown";
+  d.textContent = msg;
+  return d;
+}
+
+function h(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+// Basic catalogue renderers.
+const COMPONENTS = {
+  Column(node, ctx, seen) {
+    const box = h("div", "a2ui-column");
+    renderChildren(node, ctx, seen).forEach(c => box.appendChild(c));
+    return box;
+  },
+  Row(node, ctx, seen) {
+    const box = h("div", "a2ui-row");
+    renderChildren(node, ctx, seen).forEach(c => box.appendChild(c));
+    return box;
+  },
+  List(node, ctx, seen) {
+    const dir = node.direction === "horizontal" ? "horizontal" : "vertical";
+    const box = h("div", "a2ui-list " + dir);
+    renderChildren(node, ctx, seen).forEach(c => box.appendChild(c));
+    return box;
+  },
+  Text(node, ctx) {
+    const variant = node.variant || node.usageHint || "body";
+    const p = h("p", "a2ui-text " + variant);
+    p.textContent = asText(resolveValue(node.text, ctx.dataModel));
+    return p;
+  },
+  Icon(node, ctx) {
+    // The A2UI Icon carries a name from an icon set; the viewer maps the common
+    // Material Symbols names to a glyph, falling back to a neutral marker.
+    const glyphs = {
+      check: "✓",
+      close: "✕",
+      radio_button_checked: "◉",
+      radio_button_unchecked: "○",
+      check_box: "☑",
+      check_box_outline_blank: "☐",
+    };
+    const name = asText(resolveValue(node.name, ctx.dataModel));
+    const span = h("span", "a2ui-icon");
+    span.textContent = glyphs[name] || "•";
+    return span;
+  },
+  TextField(node, ctx) {
+    const wrap = h("div", "field");
+    const labelText = asText(resolveValue(node.label, ctx.dataModel));
+    if (labelText) wrap.appendChild(h("label", null, labelText));
+    const t = node.textFieldType || "shortText";
+    let input;
+    if (t === "longText") {
+      input = document.createElement("textarea");
+      input.rows = 3;
+    } else {
+      input = document.createElement("input");
+      input.type = t === "number" ? "number" : t === "date" ? "date" : t === "obscured" ? "password" : "text";
+    }
+    const val = resolveValue(node.value !== undefined ? node.value : node.text, ctx.dataModel);
+    if (val != null) input.value = asText(val);
+    if (node.placeholder) input.placeholder = asText(resolveValue(node.placeholder, ctx.dataModel));
+    // Write edits back into the data model so a fired button reports live values.
+    const path = bindPath(node.value);
+    if (path) input.addEventListener("input", () => {
+      setPointer(ctx.dataModel, path, node.textFieldType === "number" && input.value !== ""
+        ? Number(input.value) : input.value);
+    });
+    wrap.appendChild(input);
+    return wrap;
+  },
+  CheckBox(node, ctx) {
+    const wrap = h("label", "checkbox");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = Boolean(resolveValue(node.value, ctx.dataModel));
+    const path = bindPath(node.value);
+    if (path) cb.addEventListener("change", () => setPointer(ctx.dataModel, path, cb.checked));
+    wrap.appendChild(cb);
+    wrap.appendChild(h("span", null, asText(resolveValue(node.label, ctx.dataModel))));
+    return wrap;
+  },
+  Slider(node, ctx) {
+    const wrap = h("div", "field");
+    const input = document.createElement("input");
+    input.type = "range";
+    if (node.minValue != null) input.min = node.minValue;
+    if (node.maxValue != null) input.max = node.maxValue;
+    const val = resolveValue(node.value, ctx.dataModel);
+    if (val != null) input.value = asText(val);
+    const out = h("span", "slider-value", input.value);
+    const path = bindPath(node.value);
+    input.addEventListener("input", () => {
+      out.textContent = input.value;
+      if (path) setPointer(ctx.dataModel, path, Number(input.value));
+    });
+    wrap.appendChild(input);
+    wrap.appendChild(out);
+    return wrap;
+  },
+  DateTimeInput(node, ctx) {
+    const wrap = h("div", "field");
+    const labelText = asText(resolveValue(node.label, ctx.dataModel));
+    if (labelText) wrap.appendChild(h("label", null, labelText));
+    const input = document.createElement("input");
+    // Choose the native input type from the enabled parts.
+    input.type = node.enableTime && node.enableDate ? "datetime-local"
+      : node.enableTime ? "time" : "date";
+    const raw = resolveValue(node.value, ctx.dataModel);
+    if (raw != null) {
+      const s = asText(raw);
+      // Native date/time inputs accept only a truncated ISO form.
+      if (input.type === "date") input.value = s.slice(0, 10);
+      else if (input.type === "time") input.value = s.slice(11, 16);
+      else input.value = s.replace("Z", "").slice(0, 16);
+    }
+    const path = bindPath(node.value);
+    if (path) input.addEventListener("input", () => setPointer(ctx.dataModel, path, input.value));
+    wrap.appendChild(input);
+    return wrap;
+  },
+  ChoicePicker(node, ctx) {
+    const wrap = h("div", "choice");
+    const labelText = asText(resolveValue(node.label, ctx.dataModel));
+    if (labelText) wrap.appendChild(h("label", null, labelText));
+    const options = Array.isArray(node.options) ? node.options : [];
+    const selected = resolveValue(node.selections, ctx.dataModel);
+    const selectedSet = new Set(Array.isArray(selected) ? selected : selected != null ? [selected] : []);
+    const multi = (node.maxAllowedSelections || 1) > 1;
+    const group = "choice_" + (node.id || Math.round(performance.now()));
+    const path = bindPath(node.selections);
+    // Recompute the selection into the data model whenever an option toggles.
+    const writeBack = () => {
+      if (!path) return;
+      const chosen = [];
+      wrap.querySelectorAll("input").forEach((el, i) => { if (el.checked) chosen.push(options[i].value); });
+      setPointer(ctx.dataModel, path, multi ? chosen : (chosen[0] ?? null));
+    };
+    options.forEach(o => {
+      const optWrap = h("label", "opt");
+      const inp = document.createElement("input");
+      inp.type = multi ? "checkbox" : "radio";
+      inp.name = group;
+      inp.checked = selectedSet.has(o.value);
+      inp.addEventListener("change", writeBack);
+      optWrap.appendChild(inp);
+      optWrap.appendChild(h("span", null, asText(o.label != null ? o.label : o.value)));
+      wrap.appendChild(optWrap);
+    });
+    return wrap;
+  },
+  Button(node, ctx, seen) {
+    const variant = node.variant || (node.primary ? "primary" : "secondary");
+    const b = h("button", "a2ui-button " + variant);
+    if (typeof node.child === "string" && ctx.components[node.child]) {
+      b.appendChild(renderComponent(node.child, ctx, seen));
+    } else {
+      b.textContent = asText(resolveValue(node.text != null ? node.text : node.label, ctx.dataModel)) || "Button";
+    }
+    b.type = "button";
+    // Emit the A2UI event on click: resolve the context paths against the live
+    // data model and log the event name together with the referenced values.
+    const event = node.action && node.action.event;
+    if (event) b.addEventListener("click", () => {
+      const resolved = resolveContext(event.context || {}, ctx.dataModel);
+      console.log("[A2UI event]", event.name, resolved);
+    });
+    return b;
+  },
+  Card(node, ctx, seen) {
+    const box = h("div", "a2ui-card");
+    // The catalog Card wraps a single child. Tolerate a children array too, so a
+    // surface that supplies several ids still renders rather than showing blank.
+    if (typeof node.child === "string" && ctx.components[node.child]) {
+      box.appendChild(renderComponent(node.child, ctx, seen));
+    } else if (Array.isArray(node.children)) {
+      renderChildren(node, ctx, seen).forEach(c => box.appendChild(c));
+    }
+    return box;
+  },
+  Divider(node) {
+    return h("div", "a2ui-divider " + (node.axis === "vertical" ? "vertical" : "horizontal"));
+  },
+  Image(node, ctx) {
+    const img = document.createElement("img");
+    img.className = "a2ui-image " + (node.variant || "mediumFeature");
+    img.src = asText(resolveValue(node.url, ctx.dataModel));
+    if (node.description) img.alt = asText(resolveValue(node.description, ctx.dataModel));
+    if (node.fit) img.style.objectFit = node.fit;
+    return img;
+  },
+  Video(node, ctx) {
+    const v = document.createElement("video");
+    v.className = "a2ui-video";
+    v.src = asText(resolveValue(node.url, ctx.dataModel));
+    v.controls = true;
+    return v;
+  },
+  AudioPlayer(node, ctx) {
+    const a = document.createElement("audio");
+    a.className = "a2ui-audio";
+    a.src = asText(resolveValue(node.url, ctx.dataModel));
+    a.controls = true;
+    return a;
+  },
+  Tabs(node, ctx, seen) {
+    const wrap = h("div", "a2ui-tabs");
+    const bar = h("div", "a2ui-tab-bar");
+    const panel = h("div", "a2ui-tab-panel");
+    const tabs = Array.isArray(node.tabs) ? node.tabs : [];
+    const show = (i) => {
+      panel.innerHTML = "";
+      bar.querySelectorAll("button").forEach((b, j) => b.classList.toggle("active", i === j));
+      if (tabs[i] && ctx.components[tabs[i].child]) {
+        panel.appendChild(renderComponent(tabs[i].child, ctx, seen));
+      }
+    };
+    tabs.forEach((tab, i) => {
+      const b = h("button", "a2ui-tab", asText(resolveValue(tab.title, ctx.dataModel)));
+      b.type = "button";
+      b.addEventListener("click", () => show(i));
+      bar.appendChild(b);
+    });
+    wrap.appendChild(bar);
+    wrap.appendChild(panel);
+    if (tabs.length) show(0);
+    return wrap;
+  },
+  Modal(node, ctx, seen) {
+    // The trigger is rendered inline and opens an overlay holding the content.
+    const wrap = h("div", "a2ui-modal-trigger");
+    if (typeof node.trigger === "string" && ctx.components[node.trigger]) {
+      const trigger = renderComponent(node.trigger, ctx, seen);
+      trigger.addEventListener("click", () => {
+        const overlay = h("div", "a2ui-modal-overlay");
+        const dialog = h("div", "a2ui-modal-dialog");
+        if (typeof node.content === "string" && ctx.components[node.content]) {
+          dialog.appendChild(renderComponent(node.content, ctx, seen));
+        }
+        overlay.appendChild(dialog);
+        overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
+        document.body.appendChild(overlay);
+      });
+      wrap.appendChild(trigger);
+    }
+    return wrap;
+  },
+};
+
+// ---- Wire up the UI ----
+const inputEl = document.getElementById("input");
+const surfaceEl = document.getElementById("surface");
+
+function render() {
+  surfaceEl.innerHTML = "";
+  let ctx;
+  try {
+    const messages = parseMessages(inputEl.value);
+    ctx = foldMessages(messages);
+  } catch (e) {
+    surfaceEl.appendChild(h("div", "error", "Parse error: " + e.message));
+    return;
+  }
+  if (!ctx.root) {
+    surfaceEl.appendChild(h("div", "error", "No components found to render."));
+    return;
+  }
+  try {
+    surfaceEl.appendChild(renderComponent(ctx.root, ctx, new Set()));
+  } catch (e) {
+    surfaceEl.appendChild(h("div", "error", "Render error: " + e.message));
+  }
+}
+
+document.getElementById("render").addEventListener("click", render);
+document.getElementById("clear").addEventListener("click", () => {
+  inputEl.value = "";
+  surfaceEl.innerHTML = '<span class="placeholder-note">The rendered surface appears here.</span>';
+});
+</script>
+</body>
+</html>
